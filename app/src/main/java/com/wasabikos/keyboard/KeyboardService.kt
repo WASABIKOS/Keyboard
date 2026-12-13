@@ -7,7 +7,6 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
 import android.view.ViewOutlineProvider
 import android.inputmethodservice.InputMethodService
 import android.os.Build
@@ -39,7 +38,6 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
             panel.clipToOutline = false
             panel.outlineProvider = ViewOutlineProvider.BACKGROUND
             panel.background = null
-            panel.foreground = null
             return
         }
         val density = resources.displayMetrics.density
@@ -52,11 +50,6 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
             }
         }
         panel.clipToOutline = true
-        // Make the curved edge visible even when HUB uses the same background.
-        panel.foreground = GradientDrawable().apply {
-            cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
-            setStroke(density.toInt().coerceAtLeast(1), 0x24FFFFFF)
-        }
     }
 
     override fun onCreateInputView(): View {
