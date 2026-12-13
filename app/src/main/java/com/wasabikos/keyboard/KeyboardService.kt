@@ -39,10 +39,15 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         }
     }
 
+    private var inHub = false
+
+    private fun currentTheme(): KeyboardTheme =
+        if (inHub) KeyboardTheme.transparentForHub(this) else KeyboardTheme.from(this)
+
     private fun showEmoji(show: Boolean) {
         emoji?.visibility = if (show) View.VISIBLE else View.GONE
         view?.visibility = if (show) View.INVISIBLE else View.VISIBLE
-        if (show) emoji?.applyTheme(KeyboardTheme.from(this)) else updateAutoCaps()
+        if (show) emoji?.applyTheme(currentTheme()) else updateAutoCaps()
     }
 
     private val emojiListener = object : EmojiView.Listener {
@@ -54,7 +59,15 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         val v = view ?: return
-        v.theme = KeyboardTheme.from(this)
+        inHub = info.packageName == "app.hub.inicio"
+        val theme = currentTheme()
+        v.animatedHubBg = inHub
+        v.theme = theme
+        window?.window?.let { w ->
+            val bg = if (inHub) HubField.BACKGROUND else theme.background
+            w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(bg))
+            w.navigationBarColor = bg
+        }
         v.reloadHeight()
         showEmoji(false)
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
@@ -84,11 +97,12 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        view?.theme = KeyboardTheme.from(this)
+        view?.theme = currentTheme()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
         stopListening()
+        view?.animatedHubBg = false
         super.onFinishInputView(finishingInput)
     }
 

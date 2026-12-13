@@ -17,6 +17,8 @@ data class KeyboardTheme(
     val onAccent: Int,
 ) {
     companion object {
+        fun transparentForHub(context: Context): KeyboardTheme =
+            from(context).copy(background = Color.TRANSPARENT)
         fun from(context: Context): KeyboardTheme {
             val night = (context.resources.configuration.uiMode and
                 Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES

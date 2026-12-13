@@ -139,8 +139,22 @@ class KeyboardView(context: Context) : View(context) {
     private fun displayLabel(key: Key): String =
         if (key.type == KeyType.CHAR && shift != Shift.OFF) key.label.uppercase() else key.label
 
+    var animatedHubBg = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+    private val hubField by lazy { HubField(resources.displayMetrics.density) }
+
+    private fun drawHubBackdrop(canvas: Canvas) {
+        val live = isShown && isAttachedToWindow && windowVisibility == View.VISIBLE &&
+            (android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled())
+        hubField.draw(canvas, width, height, if (live) SystemClock.uptimeMillis() else 9000L)
+        if (live) postInvalidateDelayed(80L)
+    }
+
     override fun onDraw(canvas: Canvas) {
-        canvas.drawColor(theme.background)
+        if (animatedHubBg) drawHubBackdrop(canvas) else canvas.drawColor(theme.background)
         updateVoiceLevel()
         for ((key, r) in bounds) {
             // Estilo AMOLED plano: sin fondo de tecla salvo al pulsar o dictando
