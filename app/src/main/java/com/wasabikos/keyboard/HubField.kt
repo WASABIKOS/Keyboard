@@ -8,7 +8,7 @@ import kotlin.math.sqrt
 
 /** T3 codeDrift: fixed dot grid, four moving elliptical masks and one continuous spectrum. */
 internal class HubField(private val density: Float) {
-    companion object { val BACKGROUND = 0xff1f1f1f.toInt() }
+    companion object { val BACKGROUND = 0xff141414.toInt() }
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeCap = Paint.Cap.ROUND
         strokeWidth = 2.48f
