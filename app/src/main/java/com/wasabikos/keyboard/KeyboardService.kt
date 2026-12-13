@@ -4,6 +4,11 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.Outline
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.view.ViewOutlineProvider
 import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.Bundle
@@ -29,11 +34,37 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
 
     private var emoji: EmojiView? = null
 
+    private fun stylePanel(panel: View) {
+        if (!inHub) {
+            panel.clipToOutline = false
+            panel.outlineProvider = ViewOutlineProvider.BACKGROUND
+            panel.background = null
+            panel.foreground = null
+            return
+        }
+        val density = resources.displayMetrics.density
+        val radius = 26f * density
+        panel.setBackgroundColor(HubField.BACKGROUND)
+        panel.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                // Extend the outline below the panel so only its top corners are rounded.
+                outline.setRoundRect(0, 0, view.width, view.height + radius.toInt() + 1, radius)
+            }
+        }
+        panel.clipToOutline = true
+        // Make the curved edge visible even when HUB uses the same background.
+        panel.foreground = GradientDrawable().apply {
+            cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+            setStroke(density.toInt().coerceAtLeast(1), 0x24FFFFFF)
+        }
+    }
+
     override fun onCreateInputView(): View {
         val kb = KeyboardView(this).also { it.listener = this; view = it }
         val em = EmojiView(this, emojiListener, kb).also { it.visibility = View.GONE; emoji = it }
         // El teclado (INVISIBLE, no GONE) fija la altura; los emojis lo cubren con la misma altura
         return FrameLayout(this).apply {
+            stylePanel(this)
             addView(kb)
             addView(em, FrameLayout.LayoutParams(-1, -2))
         }
@@ -61,11 +92,12 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         val v = view ?: return
         inHub = info.packageName == "app.hub.inicio"
         val theme = currentTheme()
+        (v.parent as? FrameLayout)?.let { stylePanel(it) }
         v.animatedHubBg = inHub
         v.theme = theme
         window?.window?.let { w ->
             val bg = if (inHub) HubField.BACKGROUND else theme.background
-            w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(bg))
+            w.setBackgroundDrawable(ColorDrawable(if (inHub) Color.TRANSPARENT else bg))
             w.navigationBarColor = bg
         }
         v.reloadHeight()
