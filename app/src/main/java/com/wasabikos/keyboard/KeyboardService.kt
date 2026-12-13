@@ -41,12 +41,11 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
             return
         }
         val density = resources.displayMetrics.density
-        val radius = 26f * density
+        val radius = HubField.RADIUS_DP * density
         panel.setBackgroundColor(HubField.BACKGROUND)
         panel.outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
-                // Extend the outline below the panel so only its top corners are rounded.
-                outline.setRoundRect(0, 0, view.width, view.height + radius.toInt() + 1, radius)
+                outline.setRoundRect(0, 0, view.width, view.height, radius)
             }
         }
         panel.clipToOutline = true

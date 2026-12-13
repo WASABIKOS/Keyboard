@@ -8,7 +8,10 @@ import kotlin.math.sqrt
 
 /** T3 codeDrift: fixed dot grid, four moving elliptical masks and one continuous spectrum. */
 internal class HubField(private val density: Float) {
-    companion object { val BACKGROUND = 0xff141414.toInt() }
+    companion object {
+        val BACKGROUND = 0xff141414.toInt()
+        const val RADIUS_DP = 26f
+    }
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeCap = Paint.Cap.ROUND
         strokeWidth = 2.48f
@@ -39,6 +42,16 @@ internal class HubField(private val density: Float) {
         }
     }
 
+    // Distance to the same rounded outline used by the keyboard panel, in dp.
+    private fun edgeFade(x: Float, y: Float): Float {
+        val dx = RADIUS_DP - minOf(x, w - x)
+        val dy = RADIUS_DP - minOf(y, h - y)
+        val distance = RADIUS_DP - if (dx > 0 && dy > 0) sqrt(dx*dx + dy*dy) else maxOf(dx, dy)
+        // Reserve the dot radius before blending to avoid clipping even a single dot.
+        val f = ((distance - ink.strokeWidth / 2f) / 22f).coerceIn(0f, 1f)
+        return f * f * (3f - 2f * f)
+    }
+
     fun draw(canvas: Canvas, width: Int, height: Int, ms: Long) {
         canvas.drawColor(BACKGROUND)
         if (width <= 0 || height <= 0) return
@@ -53,7 +66,7 @@ internal class HubField(private val density: Float) {
                 val b = ring((x-w*.84f-38+78*t)/400,(y-h*1.06f)/220,.17f,.51f,.85f)
                 val c = ring((x+w*.06f)/215,(y-h*.84f-23+43*t)/360,.25f,.52f,.87f)
                 val d = ring((x-w*1.04f)/170,(y-h*.30f+24-56*t)/290,.21f,.53f,.86f)
-                val k = ((1-(1-a)*(1-b)*(1-c)*(1-d))*17+.5f).toInt()
+                val k = ((1-(1-a)*(1-b)*(1-c)*(1-d))*edgeFade(x,y)*17+.5f).toInt()
                 if (k > 0) {
                     val i = counts[k]
                     if (i == dots[k].size) dots[k] = dots[k].copyOf(i*2)
